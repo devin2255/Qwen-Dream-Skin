@@ -7,24 +7,12 @@
   ],
   "surfaces": [
     {
-      "id": "launcher",
-      "urlIncludes": ["/desktop-pages/launcher"],
-      "markers": {
-        "bodyRoot": "body.root-launcher-normal",
-        "pageWrapper": ".qianwen-quark-page-wrapper.chat-page-launcher",
-        "inputWrap": "#chat-input-wrapper",
-        "chatRoom": ".chat-room.chat-room-launcher-mode-normal"
-      }
-    },
-    {
       "id": "chat",
-      "urlIncludes": ["/chat", "/desktop-app/chat"],
+      "urlIncludes": ["index.html#windowId=main", "windowId=main"],
       "markers": {
-        "mainArea": "#qianwen-main-area",
-        "chatContent": "#qw-chat-content",
-        "sidebar": "#new-nav-tab-wrapper",
-        "leftPanel": "#qianwen-left-panel",
-        "messageList": "#message-list-scroller"
+        "chatInput": "[data-voice-input-target=\"chat-input\"]",
+        "editor": ".chat-input-editor-text",
+        "newTask": "button[aria-label=\"新任务\"]"
       }
     }
   ]

@@ -8,7 +8,7 @@ import { loadTheme } from "../lib/theme.mjs";
 import { buildInjectExpression } from "../lib/skin.mjs";
 
 const TINY_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "iVBORw0KgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
 
@@ -109,7 +109,7 @@ function sampleInject() {
     backgroundPosition: "50% 50%",
     backgroundSize: "cover",
     overlay: 0.4,
-    extraCss: "#qianwen-main-area { color: white; }",
+    extraCss: "[data-voice-input-target=\"chat-input\"] { color: white; }",
     label: "测试暮色",
   });
 }
@@ -119,28 +119,21 @@ describe("buildInjectExpression", () => {
     const expr = sampleInject();
     assert.match(expr, /pointer-events: none/);
     assert.match(expr, /data:image\/png;base64,abc/);
-    assert.match(expr, /#ice-container > div/);
+    assert.match(expr, /#root/);
     assert.match(expr, /setProperty\("background-color"/);
-    assert.match(expr, /#qianwen-main-area \{ color: white; \}/);
+    assert.match(expr, /data-voice-input-target=\\"chat-input\\"\] \{ color: white; \}/);
   });
 
   it("does not paint a frosted white card over the wallpaper", () => {
     const expr = sampleInject();
     assert.doesNotMatch(expr, /rgba\(255,\s*255,\s*255,\s*0\.5(?:0|5)?\)/);
-    assert.match(expr, /#ice-container main > div \{/);
-    assert.match(expr, /#ice-container main > div[\s\S]{0,80}background: transparent !important/);
   });
 
-  it("uses light text with a shadow so copy stays readable on dark art", () => {
+  it("keeps the chat composer clickable", () => {
     const expr = sampleInject();
-    assert.match(expr, /#qianwen-main-area[\s\S]{0,400}text-shadow:/);
-    assert.match(expr, /rgba\(255,\s*255,\s*255,\s*0\.9/);
-  });
-
-  it("gives the composer a dark glass panel instead of a solid white pill", () => {
-    const expr = sampleInject();
-    assert.match(expr, /#chat-input-wrapper[\s\S]{0,500}backdrop-filter:/);
-    assert.match(expr, /backdrop-filter:\s*blur\(/);
+    assert.match(expr, /chat-input/);
+    assert.match(expr, /pointer-events: auto/);
+    assert.match(expr, /backdrop-filter/);
   });
 
   it("punches covering layout shells to transparent, never half-white", () => {

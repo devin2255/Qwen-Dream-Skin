@@ -1,10 +1,10 @@
-# Qianwen Dream Skin
+# 千问办公 Dream Skin
 
-给 **千问 Windows 桌面 App** 换肤的外部工具。
+给 **千问办公（QwenWorkCN）Windows 桌面 App** 换肤的外部工具。
 
-思路对齐 [Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-Skin)：本机 CDP 注入 CSS / 装饰层，**不修改**官方安装目录。非阿里官方产品。对照代码在隔壁目录，见 [docs/REFERENCES.md](docs/REFERENCES.md)。
+思路对齐 [Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-Skin)：本机 CDP 注入 CSS / 装饰层，**不修改**官方安装目录和 `app.asar`。非阿里官方产品。对照代码见 [docs/REFERENCES.md](docs/REFERENCES.md)。设计见 [docs/superpowers/specs/2026-08-20-qwenwork-dream-skin-design.md](docs/superpowers/specs/2026-08-20-qwenwork-dream-skin-design.md)。
 
-**结论（2026-08-20）：方案可行。** 调试口能开、主窗和对话页能认、主题包能铺本地背景图、输入框点击不被皮肤吃掉。必须从本工具启动千问，官方图标不会开调试口。不能把 Codex 安装器改路径直接用。
+**结论（2026-08-21）：方案可行。** 调试口能开、主窗 `index.html#windowId=main` 能认、输入框点击不被皮肤吃掉。必须从本工具启动千问办公，官方图标不会开调试口。
 
 完整调研与试验记录见 [docs/PROGRESS.md](docs/PROGRESS.md)。
 
@@ -12,14 +12,15 @@
 
 | 项 | 值 |
 |---|---|
-| 安装目录 | `D:\software\QianwenApp` |
-| 主程序 | `D:\software\QianwenApp\qianwen.exe` |
-| 实测版本 | `4.1.0.175`（Chromium / 夸克系，不是 Electron） |
-| 调试端口 | `9335`（试验用） |
+| 安装目录 | `D:\software\QwenWorkCN` |
+| 启动器 | `D:\software\QwenWorkCN\Launcher.exe` |
+| 主程序 | `{install}\updater.cfg` 里的 `currentVersion` + `QwenWorkCN.exe` |
+| 实测版本 | `0.1.8-26081406`（Electron 37） |
+| 调试端口 | `9335`（仅 `127.0.0.1`） |
 
 ## 日常启动（推荐）
 
-官方图标不会开调试口。用本工具拉起千问并贴皮肤：
+官方图标不会开调试口。用本工具拉起千问办公并贴皮肤：
 
 ```powershell
 npm start
@@ -28,14 +29,14 @@ npm start
 或：
 
 ```powershell
-.\scripts\start-qianwen-skin.ps1
+.\scripts\start-qwenwork-skin.ps1
 ```
 
 行为：
 
 - 已带 `127.0.0.1:9335` 调试口 → 复用进程，只拉注入器
-- 千问在跑但没有调试口 → 关掉主进程，再带调试口重开
-- 千问没开 → 直接带调试口启动
+- 千问办公在跑但没有调试口 → 关掉主进程，再带调试口重开
+- 没开 → 直接带调试口启动
 - 9335 被别的程序占用 → 失败退出，不会乱杀
 
 调试口只绑 `127.0.0.1`。先看计划、不真正启停：
@@ -44,7 +45,7 @@ npm start
 node .\scripts\start.mjs --dry-run
 ```
 
-不想关掉当前千问：
+不想关掉当前千问办公：
 
 ```powershell
 node .\scripts\start.mjs --no-restart
@@ -53,10 +54,10 @@ node .\scripts\start.mjs --no-restart
 指定安装路径 / 主题：
 
 ```powershell
-node .\scripts\start.mjs --exe "D:\software\QianwenApp\qianwen.exe" --theme-dir .\assets\themes\ink-night
+node .\scripts\start.mjs --exe "D:\software\QwenWorkCN\Launcher.exe" --theme-dir .\assets\themes\ink-night
 ```
 
-`npm start` 会在后台跑注入器并拉起托盘。托盘可切换「暮色 / 墨夜」，或一键还原（停注入器并关闭千问）。不要用官方图标当换肤入口。
+`npm start` 会在后台跑注入器并拉起托盘。托盘可切换「暮色 / 墨夜」，或一键还原（停注入器并关闭千问办公）。不要用官方图标当换肤入口。
 
 ```powershell
 npm run restore
@@ -67,7 +68,7 @@ node .\scripts\restore.mjs --dry-run
 
 ## 只注入、不负责启动
 
-千问已经用调试口开着时：
+千问办公已经用调试口开着时：
 
 ```powershell
 node .\scripts\injector.mjs --watch
@@ -82,7 +83,7 @@ node .\scripts\injector.mjs --watch --theme-dir .\assets\themes\dusk-bloom
 
 主题目录必须包含 `theme.json` + 本地背景图（png/jpg/webp/gif/svg，最大 10MB），可选 `theme.css`。图片不能是远程 URL，也不能用 `..` 逃出主题目录。
 
-探针失败会打印 `skip <id>: no-stable-markers`，不会静默贴到 `chrome://` 或扩展页。刷新后若注入器还在跑，皮肤会再贴；完整还原用托盘或 `npm run restore`，再从官方图标重开。
+探针失败会打印 `skip <id>: no-stable-markers`，不会静默贴到语音浮层或 `chrome://`。刷新后若注入器还在跑，皮肤会再贴；完整还原用托盘或 `npm run restore`，再从官方图标重开。
 
 ```powershell
 npm test
@@ -90,5 +91,5 @@ npm test
 
 ## 接下来做什么
 
-1. 主题 zip 导入与多套预设 UI
-2. 安装器 / 稳定截图链路
+1. 当前用户 Inno Setup 安装包（`QwenWorkDreamSkin-Setup-vX.Y.Z.exe`）
+2. 主题 zip 导入

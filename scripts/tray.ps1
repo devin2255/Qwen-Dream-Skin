@@ -1,6 +1,6 @@
-﻿# Qianwen Dream Skin tray. Spawn with powershell -STA.
+﻿# QwenWork Dream Skin tray. Spawn with powershell -STA.
 $ErrorActionPreference = "Stop"
-$logDir = Join-Path $env:LOCALAPPDATA "QianwenDreamSkin"
+$logDir = Join-Path $env:LOCALAPPDATA "QwenWorkDreamSkin"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $trayErrorLog = Join-Path $logDir "tray-error.log"
 
@@ -15,11 +15,11 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $infoJs = Join-Path $PSScriptRoot "tray-info.mjs"
-$infoPath = Join-Path $env:LOCALAPPDATA "QianwenDreamSkin\tray-info.json"
+$infoPath = Join-Path $env:LOCALAPPDATA "QwenWorkDreamSkin\tray-info.json"
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $infoPath) | Out-Null
 
 $created = $false
-$mutex = New-Object Threading.Mutex($true, "Local\QianwenDreamSkinTray", [ref]$created)
+$mutex = New-Object Threading.Mutex($true, "Local\QwenWorkDreamSkinTray", [ref]$created)
 if (-not $created) {
   $mutex.Dispose()
   exit 0
@@ -79,7 +79,7 @@ $themesItem.DropDown.Add_Opening({ Refresh-ThemeMenu })
 [void](Add-TrayItem $menu.Items ([string]$script:info.labels.restore) {
   $answer = [Windows.Forms.MessageBox]::Show(
     [string]$script:info.labels.restoreConfirm,
-    "Qianwen Dream Skin",
+    "QwenWork Dream Skin",
     "OKCancel",
     "Warning"
   )
@@ -93,7 +93,7 @@ $themesItem.DropDown.Add_Opening({ Refresh-ThemeMenu })
 $notifyIcon = New-Object Windows.Forms.NotifyIcon
 $exe = $null
 try {
-  $statePath = Join-Path $env:LOCALAPPDATA "QianwenDreamSkin\state.json"
+  $statePath = Join-Path $env:LOCALAPPDATA "QwenWorkDreamSkin\state.json"
   if (Test-Path -LiteralPath $statePath) {
     $state = Get-Content -LiteralPath $statePath -Encoding UTF8 -Raw | ConvertFrom-Json
     if ($state.exe -and (Test-Path -LiteralPath $state.exe)) { $exe = [string]$state.exe }
@@ -104,7 +104,7 @@ if ($exe) {
 } else {
   $notifyIcon.Icon = [Drawing.SystemIcons]::Application
 }
-$notifyIcon.Text = "Qianwen Dream Skin"
+$notifyIcon.Text = "QwenWork Dream Skin"
 $notifyIcon.ContextMenuStrip = $menu
 $notifyIcon.Visible = $true
 

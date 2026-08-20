@@ -91,8 +91,8 @@ describe("parseState", () => {
       schemaVersion: 1,
       port: 9335,
       injectorPid: 11,
-      qianwenPid: 22,
-      exe: "D:\\software\\QianwenApp\\qianwen.exe",
+      qwenworkPid: 22,
+      exe: "D:\\software\\QwenWorkCN\\0.1.8-26081406\\QwenWorkCN.exe",
       themeDir: "D:\\skin\\assets\\themes\\dusk-bloom",
       themeId: "dusk-bloom",
     });
@@ -114,14 +114,14 @@ describe("planRestore", () => {
     assert.equal(plan.clearState, false);
   });
 
-  it("stops the recorded injector and qianwen when the debug port is ours", () => {
+  it("stops the recorded injector and QwenWork when the debug port is ours", () => {
     const plan = planRestore({
       state: parseState({
         schemaVersion: 1,
         port: 9335,
         injectorPid: 11,
-        qianwenPid: 22,
-        exe: "D:\\software\\QianwenApp\\qianwen.exe",
+        qwenworkPid: 22,
+        exe: "D:\\software\\QwenWorkCN\\0.1.8-26081406\\QwenWorkCN.exe",
         themeDir: "D:\\t",
         themeId: "dusk-bloom",
       }),
@@ -134,7 +134,7 @@ describe("planRestore", () => {
     assert.equal(plan.startProcess, false);
   });
 
-  it("does not kill an official qianwen that has no debug port and no state", () => {
+  it("does not kill an official QwenWork that has no debug port and no state", () => {
     const plan = planRestore({
       state: null,
       processes: [{ pid: 99 }],

@@ -1,8 +1,8 @@
 {
-  "name": "qianwen-dream-skin",
+  "name": "qwenwork-dream-skin",
   "private": true,
   "type": "module",
-  "description": "External CDP skin for the Qianwen Windows desktop app",
+  "description": "External CDP skin for the QwenWork (千问办公) Windows desktop app",
   "scripts": {
     "test": "node --test test/targets.test.mjs test/probe.test.mjs test/injector.test.mjs test/theme.test.mjs test/launch.test.mjs test/tray.test.mjs",
     "start": "node scripts/start.mjs",

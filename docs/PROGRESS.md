@@ -1,6 +1,32 @@
 # 进展与结论
 
 日期：2026-08-20  
+工作区：`D:\vibe_coding\Qwen-Dream-Skin`
+
+## 千问办公适配（2026-08-21）
+
+分支：`feat/qwenwork-skin`  
+产品改为只服务 **QwenWorkCN**（Electron 37），不再注入 `qianwen.exe`。
+
+### CDP 冒烟（SPIKE_PASS）
+
+启动：`node scripts/start.mjs --once --no-tray --foreground`  
+调试口 **没有被丢掉**，不需要 `--remote-allow-origins`。
+
+当时 `/json/list`：
+
+| type | title | url | 是否注入 |
+|---|---|---|---|
+| page | QwenWorkCN | `file:///.../out/renderer/index.html#windowId=main` | **要（主窗）** |
+| page | Voice Input | `file:///.../out/renderer/voice-overlay.html` | 否 |
+
+主窗 1320×800。稳定标记：`[data-voice-input-target="chat-input"]`、`.chat-input-editor-text`。禁止 radix id 与 Tailwind。
+
+`scripts/qwenwork-spike.mjs`：皮肤 `pointer-events: none`，`elementFromPoint` 打在输入框内部（`hitInsideInput=true`，`hitIsSkin=false`）。未改 `app.asar`。
+
+---
+
+日期：2026-08-20  
 工作区：`D:\Vibe_Coding\qianwen-dream-skin`  
 参考上游：[Fei-Away/Codex-Dream-Skin](https://github.com/Fei-Away/Codex-Dream-Skin)（MIT）  
 同类先例：[zhouwei713/WorkBuddy-Dream-Skin](https://github.com/zhouwei713/WorkBuddy-Dream-Skin)（同一 CDP 模式，按目标 App 重写适配层）

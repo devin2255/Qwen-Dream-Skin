@@ -134,7 +134,7 @@ try {
         schemaVersion: 1,
         port: plan.port,
         injectorPid: result.injectorPid,
-        qianwenPid: running[0]?.pid ?? null,
+        qwenworkPid: running[0]?.pid ?? null,
         exe,
         themeDir: options.themeDir,
         themeId: theme.id,
