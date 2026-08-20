@@ -57,7 +57,7 @@ node .\scripts\start.mjs --no-restart
 node .\scripts\start.mjs --exe "D:\software\QwenWorkCN\Launcher.exe" --theme-dir .\assets\themes\ink-night
 ```
 
-`npm start` 会在后台跑注入器并拉起托盘。托盘可切换「暮色 / 墨夜」，或一键还原（停注入器并关闭千问办公）。不要用官方图标当换肤入口。
+`npm start` 会在后台跑注入器并拉起托盘。托盘可换图、导入 ZIP、保存主题、粘贴 DreamSkin 一键链接、暂停皮肤，或一键还原。不要用官方图标当换肤入口。
 
 ```powershell
 npm run restore
@@ -75,7 +75,7 @@ node .\scripts\injector.mjs --watch
 node .\scripts\injector.mjs --once
 ```
 
-默认主题是 `assets/themes/dusk-bloom`（暮色），另有 `ink-night`（墨夜）。换自己的图：
+默认主题是 `assets/themes/dusk-bloom`（暮色），另有 `ink-night`（墨夜）和 `arina-hashimoto`（桥本有菜，对照 Codex 预设）。换自己的图：
 
 ```powershell
 node .\scripts\injector.mjs --watch --theme-dir .\assets\themes\dusk-bloom
@@ -89,7 +89,19 @@ node .\scripts\injector.mjs --watch --theme-dir .\assets\themes\dusk-bloom
 npm test
 ```
 
-## 接下来做什么
+## 它能做什么
 
-1. 当前用户 Inno Setup 安装包（`QwenWorkDreamSkin-Setup-vX.Y.Z.exe`）
-2. 主题 zip 导入
+- **真·可交互**：侧栏和输入框是原生控件，装饰层 `pointer-events: none`
+- **真背景层**：一张壁纸铺满整窗；首页透出氛围，任务页自动加一层降干扰纱
+- **可换图**：托盘选一张图，会按 Codex 同款算法估焦点 / 安全区 / 深浅色
+- **可存主题**：Windows 托盘保存、切换 `%LOCALAPPDATA%\QwenWorkDreamSkin\themes`
+- **一键换肤**：粘贴 `dreamskin://apply?version=ver_…`，客户端只接受该规范链接，向 `https://api.dreamskin.cc` 拉元数据，核对大小与 SHA-256 后再导入
+- **可导入主题包**：普通 `.zip`（最大 32MiB / 32 条目），拒绝路径穿越和嵌套压缩包
+- **可恢复**：托盘一键还原，或 `npm run restore`
+- **相对安全**：只绑 `127.0.0.1` CDP，不改官方二进制与签名
+
+用户安装包：见 [docs/install-windows.md](docs/install-windows.md)。
+
+```powershell
+npm run build:installer
+```

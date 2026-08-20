@@ -175,9 +175,7 @@ v1 只保证主对话窗。画布、写作、幻灯片、扩展市场等窗口�
 ## 明确不做
 
 - 同时支持千问（`qianwen.exe`）
-- 主题 zip / DreamSkin.cc 一键换肤
-- macOS / HarmonyOS
-- 画布、写作、幻灯片工作台皮肤
+- macOS / HarmonyOS（千问办公当前只做 Windows）
 - 代码签名证书与 CI 发版
 - 修改或替换官方 `QwenWorkCN.exe`
 

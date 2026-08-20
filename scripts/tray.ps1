@@ -13,6 +13,7 @@ function Write-TrayError {
 try {
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName Microsoft.VisualBasic
 
 $infoJs = Join-Path $PSScriptRoot "tray-info.mjs"
 $infoPath = Join-Path $env:LOCALAPPDATA "QwenWorkDreamSkin\tray-info.json"
@@ -40,11 +41,83 @@ function Add-TrayItem {
   return $item
 }
 
+function Show-TrayResult {
+  param($Message, $Icon = "Info")
+  $script:notifyIcon.ShowBalloonTip(2800, "QwenWork Dream Skin", [string]$Message, $Icon)
+}
+
+function Invoke-ThemeAction {
+  param([string[]]$Arguments)
+  $output = & node $script:info.actionJs @Arguments 2>&1 | Out-String
+  if ($LASTEXITCODE -ne 0) { throw $output }
+  return $output
+}
+
 $script:info = Get-TrayInfo
 $context = New-Object Windows.Forms.ApplicationContext
 $menu = New-Object Windows.Forms.ContextMenuStrip
 $statusItem = Add-TrayItem $menu.Items $script:info.status $null
 $statusItem.Enabled = $false
+[void]$menu.Items.Add((New-Object Windows.Forms.ToolStripSeparator))
+
+function Apply-ThemeDir {
+  param([string]$Dir)
+  & node $script:info.startJs --no-tray --theme-dir $Dir
+}
+
+[void](Add-TrayItem $menu.Items ([string]$script:info.labels.changeBackground) {
+  $dialog = New-Object Windows.Forms.OpenFileDialog
+  $dialog.Title = [string]$script:info.labels.changeBackground
+  $dialog.Filter = "Images|*.png;*.jpg;*.jpeg;*.webp;*.gif|All|*.*"
+  try {
+    if ($dialog.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) {
+      $json = Invoke-ThemeAction @("--from-image", $dialog.FileName)
+      $created = $json | ConvertFrom-Json
+      Apply-ThemeDir $created.dir
+      Show-TrayResult "已换上 $($created.name)"
+    }
+  } finally { $dialog.Dispose() }
+})
+
+[void](Add-TrayItem $menu.Items ([string]$script:info.labels.importZip) {
+  $dialog = New-Object Windows.Forms.OpenFileDialog
+  $dialog.Title = [string]$script:info.labels.importZip
+  $dialog.Filter = "Dream Skin theme ZIP|*.zip"
+  try {
+    if ($dialog.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) {
+      $json = Invoke-ThemeAction @("--import-zip", $dialog.FileName)
+      $imported = $json | ConvertFrom-Json
+      Show-TrayResult "已导入 $($imported.name)（未自动应用）"
+    }
+  } finally { $dialog.Dispose() }
+})
+
+[void](Add-TrayItem $menu.Items ([string]$script:info.labels.saveCurrent) {
+  $name = [Microsoft.VisualBasic.Interaction]::InputBox(
+    [string]$script:info.labels.savePrompt,
+    "QwenWork Dream Skin",
+    ""
+  )
+  if ($name.Trim()) {
+    $json = Invoke-ThemeAction @("--save-current", "--name", $name.Trim())
+    $saved = $json | ConvertFrom-Json
+    Show-TrayResult "已保存 $($saved.name)"
+  }
+})
+
+[void](Add-TrayItem $menu.Items ([string]$script:info.labels.applyLink) {
+  $link = [Microsoft.VisualBasic.Interaction]::InputBox(
+    [string]$script:info.labels.applyPrompt,
+    "QwenWork Dream Skin",
+    "dreamskin://apply?version="
+  )
+  if ($link.Trim()) {
+    $json = Invoke-ThemeAction @("--apply-link", $link.Trim())
+    $imported = $json | ConvertFrom-Json
+    Apply-ThemeDir $imported.dir
+    Show-TrayResult "已应用 $($imported.name)"
+  }
+})
 
 $themesItem = Add-TrayItem $menu.Items ([string]$script:info.labels.themes) $null
 function Refresh-ThemeMenu {
@@ -67,13 +140,35 @@ function Refresh-ThemeMenu {
     $item.Add_Click({
       param($sender)
       $dir = [string]$sender.Tag
-      & node $script:info.startJs --no-tray --theme-dir $dir
+      Apply-ThemeDir $dir
       Refresh-ThemeMenu
     })
     [void]$themesItem.DropDownItems.Add($item)
   }
 }
 $themesItem.DropDown.Add_Opening({ Refresh-ThemeMenu })
+
+[void](Add-TrayItem $menu.Items ([string]$script:info.labels.openThemes) {
+  New-Item -ItemType Directory -Force -Path ([string]$script:info.themesDir) | Out-Null
+  Start-Process explorer.exe ([string]$script:info.themesDir)
+})
+[void](Add-TrayItem $menu.Items ([string]$script:info.labels.gallery) {
+  Start-Process ([string]$script:info.galleryUrl)
+})
+
+[void]$menu.Items.Add((New-Object Windows.Forms.ToolStripSeparator))
+$pauseItem = Add-TrayItem $menu.Items ([string]$script:info.labels.pause) {
+  $script:info = Get-TrayInfo
+  if ($script:info.paused) {
+    if ($script:info.themeId) {
+      $active = @($script:info.themes) | Where-Object { $_.id -eq $script:info.themeId } | Select-Object -First 1
+      if ($active) { Apply-ThemeDir ([string]$active.dir) }
+    }
+  } else {
+    Invoke-ThemeAction @("--pause") | Out-Null
+  }
+  Refresh-ThemeMenu
+}
 
 [void]$menu.Items.Add((New-Object Windows.Forms.ToolStripSeparator))
 [void](Add-TrayItem $menu.Items ([string]$script:info.labels.restore) {
@@ -90,7 +185,7 @@ $themesItem.DropDown.Add_Opening({ Refresh-ThemeMenu })
 })
 [void](Add-TrayItem $menu.Items ([string]$script:info.labels.exit) { $context.ExitThread() })
 
-$notifyIcon = New-Object Windows.Forms.NotifyIcon
+$script:notifyIcon = New-Object Windows.Forms.NotifyIcon
 $exe = $null
 try {
   $statePath = Join-Path $env:LOCALAPPDATA "QwenWorkDreamSkin\state.json"
@@ -100,13 +195,13 @@ try {
   }
 } catch {}
 if ($exe) {
-  $notifyIcon.Icon = [Drawing.Icon]::ExtractAssociatedIcon($exe)
+  $script:notifyIcon.Icon = [Drawing.Icon]::ExtractAssociatedIcon($exe)
 } else {
-  $notifyIcon.Icon = [Drawing.SystemIcons]::Application
+  $script:notifyIcon.Icon = [Drawing.SystemIcons]::Application
 }
-$notifyIcon.Text = "QwenWork Dream Skin"
-$notifyIcon.ContextMenuStrip = $menu
-$notifyIcon.Visible = $true
+$script:notifyIcon.Text = "QwenWork Dream Skin"
+$script:notifyIcon.ContextMenuStrip = $menu
+$script:notifyIcon.Visible = $true
 
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 4000
@@ -114,6 +209,7 @@ $timer.Add_Tick({
   try {
     $script:info = Get-TrayInfo
     $statusItem.Text = $script:info.status
+    $pauseItem.Text = if ($script:info.paused) { [string]$script:info.labels.resume } else { [string]$script:info.labels.pause }
   } catch {}
 })
 $timer.Start()
@@ -123,8 +219,8 @@ try {
 } finally {
   $timer.Stop()
   $timer.Dispose()
-  $notifyIcon.Visible = $false
-  $notifyIcon.Dispose()
+  $script:notifyIcon.Visible = $false
+  $script:notifyIcon.Dispose()
   $menu.Dispose()
   $mutex.ReleaseMutex()
   $mutex.Dispose()

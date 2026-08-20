@@ -146,7 +146,19 @@ describe("planRestore", () => {
 });
 
 describe("tray menu contract", () => {
-  it("keeps the v1 menu small", () => {
-    assert.deepEqual(TRAY_MENU, ["status", "themes", "restore", "exit"]);
+  it("covers the Codex-class tray actions", () => {
+    assert.deepEqual(TRAY_MENU, [
+      "status",
+      "changeBackground",
+      "importZip",
+      "saveCurrent",
+      "applyLink",
+      "themes",
+      "openThemes",
+      "gallery",
+      "pause",
+      "restore",
+      "exit",
+    ]);
   });
 });

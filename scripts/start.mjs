@@ -138,6 +138,7 @@ try {
         exe,
         themeDir: options.themeDir,
         themeId: theme.id,
+        paused: false,
         startedAt: new Date().toISOString(),
       });
     }

@@ -1,0 +1,40 @@
+/* Light Codex-style home: wallpaper shows through the Windows chrome tokens. */
+html {
+  --color-bg-sidebar-normal: transparent !important;
+  --color-bg-sidebar-material: rgb(250 251 251 / 0.46) !important;
+  --agents-sidebar-material-bg: rgb(250 251 251 / 0.46) !important;
+  --agents-layout-bg: transparent !important;
+  --color-bg-base: transparent !important;
+  --color-bg-layout: transparent !important;
+  --agents-content-area-bg: transparent !important;
+}
+
+html[data-os="win32"] [data-agents-page] [data-resizable-sidebar].agents-sidebar {
+  background-color: transparent !important;
+  contain: none !important;
+}
+
+[class*="color-bg-sidebar-normal"] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+[class*="group/sidebar"] {
+  background-color: rgb(250 251 251 / 0.46) !important;
+  background-image: none !important;
+  color: #22272a !important;
+}
+
+[class*="group/sidebar"] button,
+[class*="group/sidebar"] a,
+[class*="group/sidebar"] span,
+.agents-layout-root,
+.agents-sidebar {
+  color: #22272a !important;
+}
+
+[data-voice-input-target="chat-input"],
+.chat-input-editor-text {
+  color: #22272a !important;
+}

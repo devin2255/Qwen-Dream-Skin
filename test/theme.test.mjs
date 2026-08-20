@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadTheme } from "../lib/theme.mjs";
-import { buildInjectExpression } from "../lib/skin.mjs";
+import { buildInjectExpression, REMOVE_EXPRESSION } from "../lib/skin.mjs";
 
 const TINY_PNG = Buffer.from(
   "iVBORw0KgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -86,6 +86,15 @@ describe("loadTheme", () => {
     assert.match(theme.backgroundDataUrl, /^data:image\/svg\+xml;base64,/);
   });
 
+  it("loads the arina-hashimoto comparison theme as light", async () => {
+    const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../assets/themes/arina-hashimoto");
+    const theme = await loadTheme(dir);
+    assert.equal(theme.id, "arina-hashimoto");
+    assert.equal(theme.tone, "light");
+    assert.match(theme.backgroundDataUrl, /^data:image\/jpeg;base64,/);
+    assert.match(theme.extraCss, /group\/sidebar/);
+  });
+
   it("rejects theme.css that pulls in remote CSS", async () => {
     const dir = path.join(root, "css");
     await writeTheme(dir, {
@@ -140,5 +149,44 @@ describe("buildInjectExpression", () => {
     const expr = sampleInject();
     assert.match(expr, /setProperty\("background-color", "transparent"/);
     assert.doesNotMatch(expr, /setProperty\("background-color", "rgba\(255/);
+  });
+
+  it("punches the left sidebar rail instead of requiring a half-width shell", () => {
+    const expr = sampleInject();
+    assert.match(expr, /leftRail/);
+    assert.match(expr, /innerWidth \* 0\.45/);
+  });
+
+  it("remaps Windows sidebar tokens so the wallpaper shows through chrome", () => {
+    const expr = sampleInject();
+    assert.match(expr, /--color-bg-sidebar-normal:\s*transparent/);
+    assert.match(expr, /--color-bg-sidebar-material:/);
+    assert.match(expr, /--agents-sidebar-material-bg:/);
+    assert.match(expr, /rgb\(25 28 34 \/ 0\.46\)/);
+    assert.match(expr, /background-attachment:\s*fixed/);
+  });
+
+  it("marks the empty home route and can remove the skin", () => {
+    const expr = sampleInject();
+    assert.match(expr, /data-qw-route/);
+    assert.match(REMOVE_EXPRESSION, /removed: true/);
+    assert.match(REMOVE_EXPRESSION, /data-qw-punched/);
+  });
+
+  it("uses a light translucent rail for the arina comparison theme", () => {
+    const expr = buildInjectExpression({
+      id: "arina-hashimoto",
+      name: "桥本有菜",
+      backgroundDataUrl: "data:image/jpeg;base64,abc",
+      backgroundPosition: "100% 45%",
+      backgroundSize: "cover",
+      overlay: 0.04,
+      tone: "light",
+      extraCss: "",
+      label: "桥本有菜",
+    });
+    assert.match(expr, /rgb\(250 251 251 \/ 0\.46\)/);
+    assert.match(expr, /group\/sidebar/);
+    assert.match(expr, /100% 45%/);
   });
 });

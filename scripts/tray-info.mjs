@@ -2,7 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatTrayStatus, readStateFile, TRAY_LABELS, TRAY_MENU } from "../lib/restore.mjs";
-import { DEFAULT_THEMES_ROOT, listThemes } from "../lib/theme.mjs";
+import { DEFAULT_THEMES_ROOT } from "../lib/theme.mjs";
+import { libraryPaths, listLibraryThemes } from "../lib/library.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -17,16 +18,20 @@ function parseInfoArgs(argv) {
 
 const options = parseInfoArgs(process.argv.slice(2));
 const state = readStateFile();
-const themes = await listThemes(DEFAULT_THEMES_ROOT);
+const themes = await listLibraryThemes({ shippedRoot: DEFAULT_THEMES_ROOT });
 const current = themes.find((item) => item.id === state?.themeId || item.dir === state?.themeDir);
 const payload = {
   menu: TRAY_MENU,
   labels: TRAY_LABELS,
   status: formatTrayStatus(state, current?.name),
   themeId: state?.themeId || "",
+  paused: Boolean(state?.paused),
   port: state?.port || 9335,
   startJs: path.join(ROOT, "scripts", "start.mjs"),
   restoreJs: path.join(ROOT, "scripts", "restore.mjs"),
+  actionJs: path.join(ROOT, "scripts", "theme-action.mjs"),
+  themesDir: libraryPaths().saved,
+  galleryUrl: "https://dreamskin.cc/gallery",
   themes: themes.map((item) => ({
     id: item.id,
     name: item.name,
