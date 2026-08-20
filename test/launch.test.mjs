@@ -6,12 +6,17 @@ import {
   parseLaunchArgs,
   parseProcessList,
   isMainQianwenProcess,
+  parseUpdaterCfg,
+  resolveFromInstallRoot,
   resolveExecutable,
   planLaunch,
   executeLaunch,
 } from "../lib/launch.mjs";
 
 const EXE = "D:\\software\\QianwenApp\\qianwen.exe";
+const ROOT = "D:\\software\\QwenWorkCN";
+const VER = "0.1.8-26081406";
+const WORK_EXE = path.join(ROOT, VER, "QwenWorkCN.exe");
 
 describe("buildDebugArgs", () => {
   it("binds only loopback and the given port", () => {
@@ -23,6 +28,59 @@ describe("buildDebugArgs", () => {
 
   it("rejects a non-loopback address override", () => {
     assert.throws(() => buildDebugArgs(9335, "0.0.0.0"), /loopback/i);
+  });
+});
+
+describe("parseUpdaterCfg", () => {
+  it("reads currentVersion and executable name", () => {
+    const cfg = parseUpdaterCfg({
+      currentVersion: VER,
+      appExecutableName: "QwenWorkCN.exe",
+      installPath: ROOT,
+    });
+    assert.equal(cfg.currentVersion, VER);
+    assert.equal(cfg.appExecutableName, "QwenWorkCN.exe");
+  });
+
+  it("rejects path traversal in currentVersion", () => {
+    assert.throws(
+      () => parseUpdaterCfg({ currentVersion: "..\\evil", appExecutableName: "QwenWorkCN.exe" }),
+      /currentVersion/,
+    );
+  });
+
+  it("rejects a non-QwenWorkCN executable name", () => {
+    assert.throws(
+      () => parseUpdaterCfg({ currentVersion: VER, appExecutableName: "notepad.exe" }),
+      /appExecutableName/,
+    );
+  });
+});
+
+describe("resolveFromInstallRoot", () => {
+  it("joins install root + currentVersion + exe when the file exists", () => {
+    const files = new Set([
+      path.join(ROOT, "updater.cfg"),
+      WORK_EXE,
+    ]);
+    const resolved = resolveFromInstallRoot(ROOT, {
+      exists: (p) => files.has(p),
+      readFile: () => JSON.stringify({
+        currentVersion: VER,
+        appExecutableName: "QwenWorkCN.exe",
+      }),
+    });
+    assert.equal(resolved, WORK_EXE);
+  });
+
+  it("scans version directories when updater.cfg is missing", () => {
+    const oldExe = path.join(ROOT, "0.1.7-26081117", "QwenWorkCN.exe");
+    const resolved = resolveFromInstallRoot(ROOT, {
+      exists: (p) => p === oldExe || p === WORK_EXE || p === ROOT,
+      readFile: () => { throw new Error("no cfg"); },
+      listDirs: () => ["0.1.7-26081117", "0.1.8-26081406"],
+    });
+    assert.equal(resolved, WORK_EXE);
   });
 });
 
