@@ -19,7 +19,7 @@ import {
   isCdpOpen,
   listMainProcesses,
   pidAlive,
-  startQianwen,
+  startQwenWork,
   stopPids,
   waitForCdp,
 } from "../lib/win.mjs";
@@ -107,7 +107,7 @@ try {
     portOpen,
     restart: options.restart,
   });
-  console.error(`[qianwen-skin] ${plan.action} ${exe} on 127.0.0.1:${plan.port}`);
+  console.error(`[qwenwork-skin] ${plan.action} ${exe} on 127.0.0.1:${plan.port}`);
   if (options.dryRun) {
     console.log(JSON.stringify({
       ...plan,
@@ -120,7 +120,7 @@ try {
     const theme = await loadTheme(options.themeDir);
     const result = await executeLaunch(plan, {
       stop: stopPids,
-      start: async (file, args) => { startQianwen(file, args); },
+      start: async (file, args) => { startQwenWork(file, args); },
       waitForCdp,
       startInjector: (nextPlan) => (
         options.foreground
@@ -143,11 +143,11 @@ try {
     }
     if (!options.noTray) {
       startTray();
-      console.error(`[qianwen-skin] tray started · theme ${theme.id} (${theme.name})`);
+      console.error(`[qwenwork-skin] tray started · theme ${theme.id} (${theme.name})`);
     }
     process.exitCode = result.exitCode ?? 0;
   }
 } catch (error) {
-  console.error(`[qianwen-skin] ${error.stack || error.message}`);
+  console.error(`[qwenwork-skin] ${error.stack || error.message}`);
   process.exitCode = 1;
 }

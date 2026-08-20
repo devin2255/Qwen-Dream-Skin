@@ -8,6 +8,7 @@ import {
   isMainQwenWorkProcess,
   parseUpdaterCfg,
   resolveFromInstallRoot,
+  defaultExeCandidates,
   resolveExecutable,
   planLaunch,
   executeLaunch,
@@ -134,6 +135,14 @@ describe("isMainQwenWorkProcess", () => {
       }, WORK_EXE),
       false,
     );
+    assert.equal(
+      isMainQwenWorkProcess({
+        name: "QwenWorkCN.exe",
+        executablePath: WORK_EXE,
+        commandLine: `${WORK_EXE} ${path.join("D:", "software", "QwenWorkCN", "0.1.8-26081406", "resources", "app.asar", "out", "main", "browser-extension-relay-worker.js")}`,
+      }, WORK_EXE),
+      false,
+    );
   });
 });
 
@@ -172,28 +181,79 @@ describe("parseProcessList", () => {
   });
 });
 
+describe("defaultExeCandidates", () => {
+  it("lists QwenWorkCN install roots and QWENWORK_EXE", () => {
+    const list = defaultExeCandidates({
+      QWENWORK_EXE: "E:\\custom\\QwenWorkCN.exe",
+      LOCALAPPDATA: "C:\\Users\\x\\AppData\\Local",
+      ProgramFiles: "C:\\Program Files",
+    });
+    assert.equal(list[0], "E:\\custom\\QwenWorkCN.exe");
+    assert.ok(list.some((p) => p.endsWith("QwenWorkCN") || p.toLowerCase().endsWith("qwenworkcn.exe")));
+  });
+});
+
 describe("resolveExecutable", () => {
   it("prefers --exe when the file exists", () => {
-    const resolved = resolveExecutable(EXE, {
-      exists: (candidate) => candidate === EXE,
+    const resolved = resolveExecutable(WORK_EXE, {
+      exists: (candidate) => candidate === WORK_EXE,
       env: {},
     });
-    assert.equal(resolved, EXE);
+    assert.equal(resolved, WORK_EXE);
+  });
+
+  it("resolves an install root via updater.cfg", () => {
+    const cfg = path.join(ROOT, "updater.cfg");
+    const resolved = resolveExecutable(ROOT, {
+      exists: (p) => p === cfg || p === ROOT || p === WORK_EXE,
+      readFile: () => JSON.stringify({
+        currentVersion: VER,
+        appExecutableName: "QwenWorkCN.exe",
+      }),
+      listDirs: () => [VER],
+      env: {},
+    });
+    assert.equal(resolved, WORK_EXE);
+  });
+
+  it("resolves Launcher.exe to the versioned exe", () => {
+    const launcher = path.join(ROOT, "Launcher.exe");
+    const cfg = path.join(ROOT, "updater.cfg");
+    const resolved = resolveExecutable(launcher, {
+      exists: (p) => [launcher, ROOT, cfg, WORK_EXE].includes(p),
+      readFile: () => JSON.stringify({
+        currentVersion: VER,
+        appExecutableName: "QwenWorkCN.exe",
+      }),
+      listDirs: () => [VER],
+      env: {},
+    });
+    assert.equal(resolved, WORK_EXE);
   });
 
   it("falls back to known install paths", () => {
-    const fallback = path.join("D:", "software", "QianwenApp", "qianwen.exe");
+    const fallbackRoot = path.join("D:", "software", "QwenWorkCN");
+    const cfg = path.join(fallbackRoot, "updater.cfg");
+    const exe = path.join(fallbackRoot, VER, "QwenWorkCN.exe");
     const resolved = resolveExecutable(undefined, {
-      exists: (candidate) => candidate.toLowerCase() === fallback.toLowerCase(),
+      exists: (candidate) => [fallbackRoot, cfg, exe].includes(candidate)
+        || candidate.toLowerCase() === fallbackRoot.toLowerCase()
+        || candidate.toLowerCase() === cfg.toLowerCase()
+        || candidate.toLowerCase() === exe.toLowerCase(),
+      readFile: () => JSON.stringify({
+        currentVersion: VER,
+        appExecutableName: "QwenWorkCN.exe",
+      }),
+      listDirs: () => [VER],
       env: { LOCALAPPDATA: "C:\\Users\\x\\AppData\\Local", ProgramFiles: "C:\\Program Files" },
     });
-    assert.equal(resolved.toLowerCase(), fallback.toLowerCase());
+    assert.equal(resolved.toLowerCase(), exe.toLowerCase());
   });
 
   it("throws when no candidate exists", () => {
     assert.throws(
       () => resolveExecutable(undefined, { exists: () => false, env: {} }),
-      /qianwen\.exe/i,
+      /QwenWorkCN\.exe/i,
     );
   });
 });
