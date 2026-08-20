@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "ink-night",
+  "name": "墨夜",
+  "images": {
+    "background": "background.svg"
+  },
+  "layout": {
+    "backgroundPosition": "50% 40%",
+    "backgroundSize": "cover"
+  },
+  "effects": {
+    "backgroundOverlay": 0.42
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "niu-lai",
+  "name": "牛来",
+  "images": {
+    "background": "background.jpg"
+  },
+  "layout": {
+    "backgroundPosition": "50% 55%",
+    "backgroundSize": "cover"
+  },
+  "effects": {
+    "backgroundOverlay": 0.32
+  },
+  "credit": "Unsplash · cows on a grassy hill at sunset · photo fv5Rdn-zSJ0"
+}

@@ -1,0 +1,255 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import {
+  buildDebugArgs,
+  parseLaunchArgs,
+  parseProcessList,
+  isMainQianwenProcess,
+  resolveExecutable,
+  planLaunch,
+  executeLaunch,
+} from "../lib/launch.mjs";
+
+const EXE = "D:\\software\\QianwenApp\\qianwen.exe";
+
+describe("buildDebugArgs", () => {
+  it("binds only loopback and the given port", () => {
+    assert.deepEqual(buildDebugArgs(9335), [
+      "--remote-debugging-port=9335",
+      "--remote-debugging-address=127.0.0.1",
+    ]);
+  });
+
+  it("rejects a non-loopback address override", () => {
+    assert.throws(() => buildDebugArgs(9335, "0.0.0.0"), /loopback/i);
+  });
+});
+
+describe("parseLaunchArgs", () => {
+  it("defaults to port 9335, restart without CDP, and watch injector", () => {
+    const options = parseLaunchArgs([]);
+    assert.equal(options.port, 9335);
+    assert.equal(options.restart, true);
+    assert.equal(options.dryRun, false);
+    assert.equal(options.mode, "watch");
+  });
+
+  it("accepts --exe, --port, --theme-dir, --dry-run, and --no-restart", () => {
+    const options = parseLaunchArgs([
+      "--exe",
+      EXE,
+      "--port",
+      "9444",
+      "--theme-dir",
+      "D:\\themes\\dusk",
+      "--dry-run",
+      "--no-restart",
+    ]);
+    assert.equal(options.exe, EXE);
+    assert.equal(options.port, 9444);
+    assert.match(options.themeDir, /dusk$/);
+    assert.equal(options.dryRun, true);
+    assert.equal(options.restart, false);
+  });
+
+  it("rejects an invalid port", () => {
+    assert.throws(() => parseLaunchArgs(["--port", "80"]), /Invalid port/);
+  });
+});
+
+describe("isMainQianwenProcess", () => {
+  it("keeps the main qianwen.exe and drops Chromium children", () => {
+    assert.equal(
+      isMainQianwenProcess({
+        name: "qianwen.exe",
+        executablePath: EXE,
+        commandLine: `"${EXE}" --remote-debugging-port=9335`,
+      }, EXE),
+      true,
+    );
+    assert.equal(
+      isMainQianwenProcess({
+        name: "qianwen.exe",
+        executablePath: EXE,
+        commandLine: `"${EXE}" --type=renderer --remote-debugging-port=9335`,
+      }, EXE),
+      false,
+    );
+  });
+});
+
+describe("parseProcessList", () => {
+  it("normalizes CIM JSON and keeps only the main process for the resolved exe", () => {
+    const stdout = JSON.stringify([
+      {
+        ProcessId: 11,
+        ExecutablePath: EXE,
+        CommandLine: `"${EXE}" --remote-debugging-port=9335`,
+      },
+      {
+        ProcessId: 12,
+        ExecutablePath: EXE,
+        CommandLine: `"${EXE}" --type=gpu-process`,
+      },
+      {
+        ProcessId: 13,
+        ExecutablePath: "D:\\other\\qianwen.exe",
+        CommandLine: "D:\\other\\qianwen.exe",
+      },
+    ]);
+    const list = parseProcessList(stdout, EXE);
+    assert.deepEqual(list, [{ pid: 11, executablePath: EXE, commandLine: `"${EXE}" --remote-debugging-port=9335` }]);
+  });
+
+  it("treats a single CIM object as a one-item list", () => {
+    const stdout = JSON.stringify({
+      ProcessId: 9,
+      ExecutablePath: EXE,
+      CommandLine: EXE,
+    });
+    const list = parseProcessList(stdout, EXE);
+    assert.equal(list.length, 1);
+    assert.equal(list[0].pid, 9);
+  });
+});
+
+describe("resolveExecutable", () => {
+  it("prefers --exe when the file exists", () => {
+    const resolved = resolveExecutable(EXE, {
+      exists: (candidate) => candidate === EXE,
+      env: {},
+    });
+    assert.equal(resolved, EXE);
+  });
+
+  it("falls back to known install paths", () => {
+    const fallback = path.join("D:", "software", "QianwenApp", "qianwen.exe");
+    const resolved = resolveExecutable(undefined, {
+      exists: (candidate) => candidate.toLowerCase() === fallback.toLowerCase(),
+      env: { LOCALAPPDATA: "C:\\Users\\x\\AppData\\Local", ProgramFiles: "C:\\Program Files" },
+    });
+    assert.equal(resolved.toLowerCase(), fallback.toLowerCase());
+  });
+
+  it("throws when no candidate exists", () => {
+    assert.throws(
+      () => resolveExecutable(undefined, { exists: () => false, env: {} }),
+      /qianwen\.exe/i,
+    );
+  });
+});
+
+describe("planLaunch", () => {
+  it("starts qianwen when nothing is running", () => {
+    const plan = planLaunch({
+      exe: EXE,
+      port: 9335,
+      processes: [],
+      portOpen: false,
+      restart: true,
+    });
+    assert.equal(plan.action, "start");
+    assert.equal(plan.startProcess, true);
+    assert.deepEqual(plan.stopPids, []);
+    assert.deepEqual(plan.args, buildDebugArgs(9335));
+  });
+
+  it("reuses a running instance that already exposes CDP", () => {
+    const plan = planLaunch({
+      exe: EXE,
+      port: 9335,
+      processes: [{ pid: 42, executablePath: EXE, commandLine: EXE }],
+      portOpen: true,
+      restart: true,
+    });
+    assert.equal(plan.action, "reuse");
+    assert.equal(plan.startProcess, false);
+    assert.deepEqual(plan.stopPids, []);
+  });
+
+  it("restarts a running instance that has no debug port", () => {
+    const plan = planLaunch({
+      exe: EXE,
+      port: 9335,
+      processes: [{ pid: 42, executablePath: EXE, commandLine: EXE }],
+      portOpen: false,
+      restart: true,
+    });
+    assert.equal(plan.action, "restart");
+    assert.deepEqual(plan.stopPids, [42]);
+    assert.equal(plan.startProcess, true);
+  });
+
+  it("refuses to kill when --no-restart and CDP is missing", () => {
+    assert.throws(
+      () => planLaunch({
+        exe: EXE,
+        port: 9335,
+        processes: [{ pid: 42, executablePath: EXE, commandLine: EXE }],
+        portOpen: false,
+        restart: false,
+      }),
+      /no-restart|without the debug port/i,
+    );
+  });
+
+  it("fails when the debug port is open but qianwen is not ours", () => {
+    assert.throws(
+      () => planLaunch({
+        exe: EXE,
+        port: 9335,
+        processes: [],
+        portOpen: true,
+        restart: true,
+      }),
+      /already in use/i,
+    );
+  });
+});
+
+describe("executeLaunch", () => {
+  it("stops, starts, waits for CDP, then starts the injector", async () => {
+    const calls = [];
+    const io = {
+      stop: async (pids) => { calls.push(["stop", pids]); },
+      start: async (exe, args) => { calls.push(["start", exe, args]); },
+      waitForCdp: async (port) => { calls.push(["wait", port]); },
+      startInjector: async (plan) => { calls.push(["injector", plan.port]); return { injectorPid: 7 }; },
+    };
+    const plan = planLaunch({
+      exe: EXE,
+      port: 9335,
+      processes: [{ pid: 42, executablePath: EXE, commandLine: EXE }],
+      portOpen: false,
+      restart: true,
+    });
+    const result = await executeLaunch(plan, io);
+    assert.deepEqual(calls, [
+      ["stop", [42]],
+      ["start", EXE, buildDebugArgs(9335)],
+      ["wait", 9335],
+      ["injector", 9335],
+    ]);
+    assert.equal(result.injectorPid, 7);
+  });
+
+  it("skips stop/start when reusing an existing debug session", async () => {
+    const calls = [];
+    const io = {
+      stop: async () => { calls.push("stop"); },
+      start: async () => { calls.push("start"); },
+      waitForCdp: async (port) => { calls.push(["wait", port]); },
+      startInjector: async () => { calls.push("injector"); return { injectorPid: 8 }; },
+    };
+    const plan = planLaunch({
+      exe: EXE,
+      port: 9335,
+      processes: [{ pid: 42, executablePath: EXE, commandLine: EXE }],
+      portOpen: true,
+      restart: true,
+    });
+    await executeLaunch(plan, io);
+    assert.deepEqual(calls, [["wait", 9335], "injector"]);
+  });
+});

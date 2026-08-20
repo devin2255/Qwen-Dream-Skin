@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "dusk-bloom",
+  "name": "暮色",
+  "images": {
+    "background": "background.svg"
+  },
+  "layout": {
+    "backgroundPosition": "50% 40%",
+    "backgroundSize": "cover"
+  },
+  "effects": {
+    "backgroundOverlay": 0.28
+  }
+}

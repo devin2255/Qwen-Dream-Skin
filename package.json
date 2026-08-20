@@ -1,0 +1,13 @@
+{
+  "name": "qianwen-dream-skin",
+  "private": true,
+  "type": "module",
+  "description": "External CDP skin for the Qianwen Windows desktop app",
+  "scripts": {
+    "test": "node --test test/targets.test.mjs test/probe.test.mjs test/injector.test.mjs test/theme.test.mjs test/launch.test.mjs test/tray.test.mjs",
+    "start": "node scripts/start.mjs",
+    "restore": "node scripts/restore.mjs",
+    "inject": "node scripts/injector.mjs --watch",
+    "inject:once": "node scripts/injector.mjs --once"
+  }
+}
