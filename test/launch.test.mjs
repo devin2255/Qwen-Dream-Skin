@@ -5,7 +5,7 @@ import {
   buildDebugArgs,
   parseLaunchArgs,
   parseProcessList,
-  isMainQianwenProcess,
+  isMainQwenWorkProcess,
   parseUpdaterCfg,
   resolveFromInstallRoot,
   resolveExecutable,
@@ -116,22 +116,22 @@ describe("parseLaunchArgs", () => {
   });
 });
 
-describe("isMainQianwenProcess", () => {
-  it("keeps the main qianwen.exe and drops Chromium children", () => {
+describe("isMainQwenWorkProcess", () => {
+  it("keeps the main QwenWorkCN.exe and drops Chromium children", () => {
     assert.equal(
-      isMainQianwenProcess({
-        name: "qianwen.exe",
-        executablePath: EXE,
-        commandLine: `"${EXE}" --remote-debugging-port=9335`,
-      }, EXE),
+      isMainQwenWorkProcess({
+        name: "QwenWorkCN.exe",
+        executablePath: WORK_EXE,
+        commandLine: `"${WORK_EXE}" --remote-debugging-port=9335`,
+      }, WORK_EXE),
       true,
     );
     assert.equal(
-      isMainQianwenProcess({
-        name: "qianwen.exe",
-        executablePath: EXE,
-        commandLine: `"${EXE}" --type=renderer --remote-debugging-port=9335`,
-      }, EXE),
+      isMainQwenWorkProcess({
+        name: "QwenWorkCN.exe",
+        executablePath: WORK_EXE,
+        commandLine: `"${WORK_EXE}" --type=renderer --remote-debugging-port=9335`,
+      }, WORK_EXE),
       false,
     );
   });
@@ -142,31 +142,31 @@ describe("parseProcessList", () => {
     const stdout = JSON.stringify([
       {
         ProcessId: 11,
-        ExecutablePath: EXE,
-        CommandLine: `"${EXE}" --remote-debugging-port=9335`,
+        ExecutablePath: WORK_EXE,
+        CommandLine: `"${WORK_EXE}" --remote-debugging-port=9335`,
       },
       {
         ProcessId: 12,
-        ExecutablePath: EXE,
-        CommandLine: `"${EXE}" --type=gpu-process`,
+        ExecutablePath: WORK_EXE,
+        CommandLine: `"${WORK_EXE}" --type=gpu-process`,
       },
       {
         ProcessId: 13,
-        ExecutablePath: "D:\\other\\qianwen.exe",
-        CommandLine: "D:\\other\\qianwen.exe",
+        ExecutablePath: "D:\\other\\QwenWorkCN.exe",
+        CommandLine: "D:\\other\\QwenWorkCN.exe",
       },
     ]);
-    const list = parseProcessList(stdout, EXE);
-    assert.deepEqual(list, [{ pid: 11, executablePath: EXE, commandLine: `"${EXE}" --remote-debugging-port=9335` }]);
+    const list = parseProcessList(stdout, WORK_EXE);
+    assert.deepEqual(list, [{ pid: 11, executablePath: WORK_EXE, commandLine: `"${WORK_EXE}" --remote-debugging-port=9335` }]);
   });
 
   it("treats a single CIM object as a one-item list", () => {
     const stdout = JSON.stringify({
       ProcessId: 9,
-      ExecutablePath: EXE,
-      CommandLine: EXE,
+      ExecutablePath: WORK_EXE,
+      CommandLine: WORK_EXE,
     });
-    const list = parseProcessList(stdout, EXE);
+    const list = parseProcessList(stdout, WORK_EXE);
     assert.equal(list.length, 1);
     assert.equal(list[0].pid, 9);
   });
@@ -248,7 +248,7 @@ describe("planLaunch", () => {
         portOpen: false,
         restart: false,
       }),
-      /no-restart|without the debug port/i,
+      /QwenWork|no-restart|without the debug port/i,
     );
   });
 
