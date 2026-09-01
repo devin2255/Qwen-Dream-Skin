@@ -25,9 +25,12 @@ SetupLogging=yes
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[Tasks]
+Name: autostart; Description: "Start 千问办公 Dream Skin when Windows starts"; GroupDescription: "Additional options:"; Flags: unchecked
+
 [Files]
 Source: "..\lib\*"; DestDir: "{app}\lib"; Flags: ignoreversion recursesubdirs
-Source: "..\scripts\*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs
+Source: "..\scripts\*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs; Excludes: "runtime"
 Source: "..\assets\*"; DestDir: "{app}\assets"; Flags: ignoreversion recursesubdirs
 Source: "..\package.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\VERSION"; DestDir: "{app}"; Flags: ignoreversion
@@ -37,7 +40,7 @@ Source: "runtime\node\node.exe"; DestDir: "{app}\runtime\node"; Flags: ignorever
 [Icons]
 Name: "{group}\千问办公 Dream Skin"; Filename: "{app}\runtime\node\node.exe"; Parameters: """{app}\scripts\start.mjs"""; WorkingDir: "{app}"
 Name: "{group}\千问办公 Dream Skin 还原"; Filename: "{app}\runtime\node\node.exe"; Parameters: """{app}\scripts\restore.mjs"""; WorkingDir: "{app}"
-Name: "{userstartup}\千问办公 Dream Skin"; Filename: "{app}\runtime\node\node.exe"; Parameters: """{app}\scripts\start.mjs"""; WorkingDir: "{app}"; Flags: unchecked
+Name: "{userstartup}\千问办公 Dream Skin"; Filename: "{app}\runtime\node\node.exe"; Parameters: """{app}\scripts\start.mjs"""; WorkingDir: "{app}"; Tasks: autostart
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\qwenwork-dream-skin"; ValueType: string; ValueName: ""; ValueData: "URL:QwenWork Dream Skin"; Flags: uninsdeletekey
