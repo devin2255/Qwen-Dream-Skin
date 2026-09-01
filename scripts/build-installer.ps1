@@ -32,8 +32,16 @@ Copy-Item -LiteralPath $extracted.FullName -Destination (Join-Path $RuntimeDir "
 
 $iscc = Get-Command iscc.exe -ErrorAction SilentlyContinue
 if (-not $iscc) {
-  $guess = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-  if (Test-Path -LiteralPath $guess) { $iscc = Get-Item -LiteralPath $guess }
+  $guesses = @(
+    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
+    (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe")
+  )
+  foreach ($guess in $guesses) {
+    if (Test-Path -LiteralPath $guess) {
+      $iscc = Get-Item -LiteralPath $guess
+      break
+    }
+  }
 }
 $compiler = $null
 if ($iscc -and $iscc.Source) { $compiler = $iscc.Source }
