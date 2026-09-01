@@ -20,14 +20,33 @@ $infoPath = Join-Path $env:LOCALAPPDATA "QwenWorkDreamSkin\tray-info.json"
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $infoPath) | Out-Null
 
 $created = $false
-$mutex = New-Object Threading.Mutex($true, "Local\QwenWorkDreamSkinTray", [ref]$created)
-if (-not $created) {
+$mutex = [Threading.Mutex]::new($false, "Local\QwenWorkDreamSkinTray")
+$acquired = $false
+try {
+  $acquired = $mutex.WaitOne(0)
+} catch [Threading.AbandonedMutexException] {
+  $acquired = $true
+}
+if (-not $acquired) {
   $mutex.Dispose()
   exit 0
 }
 
+function Get-SkinNode {
+  if ($env:QWENWORK_NODE -and (Test-Path -LiteralPath $env:QWENWORK_NODE)) {
+    return $env:QWENWORK_NODE
+  }
+  $bundled = Join-Path $PSScriptRoot "..\runtime\node\node.exe"
+  if (Test-Path -LiteralPath $bundled) {
+    return (Resolve-Path -LiteralPath $bundled).Path
+  }
+  return "node"
+}
+
+$nodeExe = Get-SkinNode
+
 function Get-TrayInfo {
-  & node $infoJs --out $infoPath
+  & $nodeExe $infoJs --out $infoPath
   if ($LASTEXITCODE -ne 0) { throw "tray-info.mjs failed" }
   return (Get-Content -LiteralPath $infoPath -Encoding UTF8 -Raw | ConvertFrom-Json)
 }
@@ -48,7 +67,7 @@ function Show-TrayResult {
 
 function Invoke-ThemeAction {
   param([string[]]$Arguments)
-  $output = & node $script:info.actionJs @Arguments 2>&1 | Out-String
+  $output = & $nodeExe $script:info.actionJs @Arguments 2>&1 | Out-String
   if ($LASTEXITCODE -ne 0) { throw $output }
   return $output
 }
@@ -62,7 +81,7 @@ $statusItem.Enabled = $false
 
 function Apply-ThemeDir {
   param([string]$Dir)
-  & node $script:info.startJs --no-tray --theme-dir $Dir
+  & $nodeExe $script:info.startJs --no-tray --theme-dir $Dir
 }
 
 [void](Add-TrayItem $menu.Items ([string]$script:info.labels.changeBackground) {
@@ -156,6 +175,38 @@ $themesItem.DropDown.Add_Opening({ Refresh-ThemeMenu })
   Start-Process ([string]$script:info.galleryUrl)
 })
 
+$appearanceItem = Add-TrayItem $menu.Items ([string]$script:info.labels.appearance) $null
+function Refresh-AppearanceMenu {
+  $script:info = Get-TrayInfo
+  $appearanceItem.DropDownItems.Clear()
+  $choices = @(
+    @{ Id = "auto"; Text = [string]$script:info.labels.appearanceAuto },
+    @{ Id = "light"; Text = [string]$script:info.labels.appearanceLight },
+    @{ Id = "dark"; Text = [string]$script:info.labels.appearanceDark }
+  )
+  foreach ($choice in $choices) {
+    $item = New-Object Windows.Forms.ToolStripMenuItem
+    $item.Text = $choice.Text
+    $item.Tag = $choice.Id
+    $item.Checked = ([string]$script:info.appearance) -eq $choice.Id
+    $item.Add_Click({
+      param($sender)
+      $mode = [string]$sender.Tag
+      Invoke-ThemeAction @("--appearance", $mode)
+      $dir = [string]$script:info.themeDir
+      if (-not $dir) {
+        $active = @($script:info.themes) | Where-Object { $_.active } | Select-Object -First 1
+        if ($active) { $dir = [string]$active.dir }
+      }
+      if ($dir) { Apply-ThemeDir $dir }
+      Refresh-AppearanceMenu
+    })
+    [void]$appearanceItem.DropDownItems.Add($item)
+  }
+}
+$appearanceItem.DropDown.Add_Opening({ Refresh-AppearanceMenu })
+Refresh-AppearanceMenu
+
 [void]$menu.Items.Add((New-Object Windows.Forms.ToolStripSeparator))
 $pauseItem = Add-TrayItem $menu.Items ([string]$script:info.labels.pause) {
   $script:info = Get-TrayInfo
@@ -179,29 +230,36 @@ $pauseItem = Add-TrayItem $menu.Items ([string]$script:info.labels.pause) {
     "Warning"
   )
   if ($answer -eq [Windows.Forms.DialogResult]::OK) {
-    & node $script:info.restoreJs
+    & $nodeExe $script:info.restoreJs
     $context.ExitThread()
   }
 })
 [void](Add-TrayItem $menu.Items ([string]$script:info.labels.exit) { $context.ExitThread() })
 
 $script:notifyIcon = New-Object Windows.Forms.NotifyIcon
-$exe = $null
-try {
-  $statePath = Join-Path $env:LOCALAPPDATA "QwenWorkDreamSkin\state.json"
-  if (Test-Path -LiteralPath $statePath) {
-    $state = Get-Content -LiteralPath $statePath -Encoding UTF8 -Raw | ConvertFrom-Json
-    if ($state.exe -and (Test-Path -LiteralPath $state.exe)) { $exe = [string]$state.exe }
-  }
-} catch {}
-if ($exe) {
-  $script:notifyIcon.Icon = [Drawing.Icon]::ExtractAssociatedIcon($exe)
-} else {
-  $script:notifyIcon.Icon = [Drawing.SystemIcons]::Application
-}
-$script:notifyIcon.Text = "QwenWork Dream Skin"
+$script:notifyIcon.Icon = [Drawing.SystemIcons]::Application
+$script:notifyIcon.Text = "千问办公 Dream Skin"
 $script:notifyIcon.ContextMenuStrip = $menu
 $script:notifyIcon.Visible = $true
+$script:notifyIcon.Add_MouseClick({
+  param($sender, $event)
+  if ($event.Button -eq [Windows.Forms.MouseButtons]::Left) {
+    $show = $script:notifyIcon.GetType().GetMethod(
+      "ShowContextMenu",
+      [Reflection.BindingFlags]::Instance -bor [Reflection.BindingFlags]::NonPublic
+    )
+    if ($show) { [void]$show.Invoke($script:notifyIcon, $null) }
+    else { $menu.Show([Windows.Forms.Cursor]::Position) }
+  }
+})
+$area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$menu.Show($area.Right - 16, $area.Bottom - 16)
+$script:notifyIcon.ShowBalloonTip(
+  6000,
+  "千问办公 Dream Skin",
+  "点右下角图标，选「更换背景图…」即可换成自己的图片",
+  "Info"
+)
 
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 4000
@@ -222,7 +280,7 @@ try {
   $script:notifyIcon.Visible = $false
   $script:notifyIcon.Dispose()
   $menu.Dispose()
-  $mutex.ReleaseMutex()
+  try { $mutex.ReleaseMutex() } catch {}
   $mutex.Dispose()
 }
 } catch {

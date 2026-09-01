@@ -92,10 +92,11 @@ npm test
 ## 它能做什么
 
 - **真·可交互**：侧栏和输入框是原生控件，装饰层 `pointer-events: none`
-- **真背景层**：一张壁纸铺满整窗；首页透出氛围，任务页自动加一层降干扰纱
-- **可换图**：托盘选一张图，会按 Codex 同款算法估焦点 / 安全区 / 深浅色
+- **真背景层**：一张壁纸铺满整窗；默认不对整窗压暗纱（对标 Codex `--ds-theme-image-dim: 0`），任务页只加一层约 10% 的降干扰纱
+- **可换图**：托盘选一张图，会按 Codex 同款算法估焦点 / 安全区；外观跟官方浅色/暗色走，不会因为壁纸偏暗就把字色和纱一起压黑
+- **浅色 / 暗色**：托盘「外观」可选跟随官方、浅色、暗色。浅/暗会钉千问办公的 `html[data-theme]`，皮肤字色和侧栏跟着宿主壳走
 - **可存主题**：Windows 托盘保存、切换 `%LOCALAPPDATA%\QwenWorkDreamSkin\themes`
-- **一键换肤**：粘贴 `dreamskin://apply?version=ver_…`，客户端只接受该规范链接，向 `https://api.dreamskin.cc` 拉元数据，核对大小与 SHA-256 后再导入
+- **一键换肤**：在 [DreamSkin.cc](https://dreamskin.cc) 上点一下，会唤起本机 `dreamskin://apply?version=ver_…`。弹出确认框后，只向 `https://api.dreamskin.cc` 拉元数据，核对大小与 SHA-256 再导入并贴上。`npm start` 或安装器都会注册该协议。
 - **可导入主题包**：普通 `.zip`（最大 32MiB / 32 条目），拒绝路径穿越和嵌套压缩包
 - **可恢复**：托盘一键还原，或 `npm run restore`
 - **相对安全**：只绑 `127.0.0.1` CDP，不改官方二进制与签名

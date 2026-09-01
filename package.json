@@ -1,6 +1,6 @@
 {
   "name": "qwenwork-dream-skin",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "External CDP skin for the QwenWork (千问办公) Windows desktop app",

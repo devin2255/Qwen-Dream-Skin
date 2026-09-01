@@ -26,6 +26,8 @@ const payload = {
   status: formatTrayStatus(state, current?.name),
   themeId: state?.themeId || "",
   paused: Boolean(state?.paused),
+  appearance: state?.appearance || "auto",
+  themeDir: state?.themeDir || current?.dir || "",
   port: state?.port || 9335,
   startJs: path.join(ROOT, "scripts", "start.mjs"),
   restoreJs: path.join(ROOT, "scripts", "restore.mjs"),

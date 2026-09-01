@@ -1,5 +1,5 @@
 #define MyAppName "千问办公 Dream Skin"
-#define MyAppVersion "0.2.0"
+#define MyAppVersion "0.2.1"
 #define MyAppPublisher "QwenWork Dream Skin"
 #define MyAppExeName "start-qwenwork-skin.ps1"
 

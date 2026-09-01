@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   executeLaunch,
@@ -14,6 +14,8 @@ import {
   writeStateFile,
 } from "../lib/restore.mjs";
 import { loadTheme } from "../lib/theme.mjs";
+import { registerDreamSkinProtocol } from "../lib/protocol.mjs";
+import { trayLaunchSpec } from "../lib/tray-launch.mjs";
 import {
   exists,
   isCdpOpen,
@@ -26,7 +28,6 @@ import {
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const INJECTOR = path.join(ROOT, "scripts", "injector.mjs");
-const TRAY = path.join(ROOT, "scripts", "tray.ps1");
 
 async function stopRecordedInjector() {
   const previous = readStateFile();
@@ -36,7 +37,7 @@ async function stopRecordedInjector() {
 }
 
 function injectorArgs(plan, options) {
-  return [
+  const args = [
     INJECTOR,
     options.mode === "once" ? "--once" : "--watch",
     "--port",
@@ -44,6 +45,10 @@ function injectorArgs(plan, options) {
     "--theme-dir",
     options.themeDir,
   ];
+  if (options.appearance === "light" || options.appearance === "dark") {
+    args.push("--appearance", options.appearance);
+  }
+  return args;
 }
 
 function startInjectorForeground(plan, options) {
@@ -77,26 +82,28 @@ function startInjectorDaemon(plan, options) {
 }
 
 function startTray() {
-  const fileArg = TRAY.replace(/'/g, "''");
-  const command = [
-    "Start-Process",
-    "-FilePath",
-    "'powershell.exe'",
-    "-ArgumentList",
-    `@('-STA','-NoProfile','-ExecutionPolicy','Bypass','-File','${fileArg}')`,
-    "-WindowStyle",
-    "Hidden",
-  ].join(" ");
-  spawn("powershell.exe", ["-NoProfile", "-Command", command], {
+  const spec = trayLaunchSpec({ root: ROOT, nodeExe: process.execPath });
+  const result = spawnSync(spec.file, spec.args, {
     cwd: ROOT,
-    detached: true,
-    stdio: "ignore",
-    windowsHide: true,
-  }).unref();
+    env: spec.env,
+    windowsHide: spec.windowsHide,
+    timeout: spec.timeout,
+    encoding: "utf8",
+  });
+  if (result.error) throw result.error;
+  if (result.status) {
+    throw new Error(result.stderr || `Tray Start-Process exited ${result.status}`);
+  }
 }
 
 try {
   const options = parseLaunchArgs(process.argv.slice(2));
+  if (!process.argv.slice(2).includes("--appearance")) {
+    const previous = readStateFile();
+    if (previous?.appearance === "light" || previous?.appearance === "dark" || previous?.appearance === "auto") {
+      options.appearance = previous.appearance;
+    }
+  }
   const exe = resolveExecutable(options.exe, { exists, env: process.env });
   const processes = await listMainProcesses(exe);
   const portOpen = await isCdpOpen(options.port);
@@ -116,6 +123,14 @@ try {
       foreground: options.foreground,
     }, null, 2));
   } else {
+    try {
+      registerDreamSkinProtocol({
+        nodeExe: process.execPath,
+        applyScript: path.join(ROOT, "scripts", "apply-link.mjs"),
+      });
+    } catch (error) {
+      console.error(`[qwenwork-skin] protocol registration skipped: ${error.message}`);
+    }
     if (!options.foreground) await stopRecordedInjector();
     const theme = await loadTheme(options.themeDir);
     const result = await executeLaunch(plan, {
@@ -138,6 +153,7 @@ try {
         exe,
         themeDir: options.themeDir,
         themeId: theme.id,
+        appearance: options.appearance || "auto",
         paused: false,
         startedAt: new Date().toISOString(),
       });

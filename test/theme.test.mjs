@@ -90,7 +90,7 @@ describe("loadTheme", () => {
     const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../assets/themes/arina-hashimoto");
     const theme = await loadTheme(dir);
     assert.equal(theme.id, "arina-hashimoto");
-    assert.equal(theme.tone, "light");
+    assert.equal(theme.appearance, "light");
     assert.match(theme.backgroundDataUrl, /^data:image\/jpeg;base64,/);
     assert.match(theme.extraCss, /group\/sidebar/);
   });
@@ -160,9 +160,9 @@ describe("buildInjectExpression", () => {
   it("remaps Windows sidebar tokens so the wallpaper shows through chrome", () => {
     const expr = sampleInject();
     assert.match(expr, /--color-bg-sidebar-normal:\s*transparent/);
-    assert.match(expr, /--color-bg-sidebar-material:/);
-    assert.match(expr, /--agents-sidebar-material-bg:/);
-    assert.match(expr, /rgb\(25 28 34 \/ 0\.46\)/);
+    assert.match(expr, /--color-bg-sidebar-material:\s*var\(--qw-sidebar\)/);
+    assert.match(expr, /--agents-sidebar-material-bg:\s*var\(--qw-sidebar\)/);
+    assert.match(expr, /rgb\(25 28 34 \/ 0\.82\)/);
     assert.match(expr, /background-attachment:\s*fixed/);
   });
 
@@ -173,6 +173,20 @@ describe("buildInjectExpression", () => {
     assert.match(REMOVE_EXPRESSION, /data-qw-punched/);
   });
 
+  it("does not paint the theme or image name over the top-left chrome", () => {
+    const expr = buildInjectExpression({
+      id: "from-image",
+      name: "background",
+      backgroundDataUrl: "data:image/jpeg;base64,abc",
+      backgroundPosition: "50% 50%",
+      backgroundSize: "cover",
+      label: "background",
+    });
+    assert.doesNotMatch(expr, /content:\s*attr\(data-label\)/);
+    assert.doesNotMatch(expr, /dataset\.label/);
+    assert.doesNotMatch(expr, /\[data-label\]::after/);
+  });
+
   it("uses a light translucent rail for the arina comparison theme", () => {
     const expr = buildInjectExpression({
       id: "arina-hashimoto",
@@ -181,12 +195,12 @@ describe("buildInjectExpression", () => {
       backgroundPosition: "100% 45%",
       backgroundSize: "cover",
       overlay: 0.04,
-      tone: "light",
+      appearance: "light",
       extraCss: "",
       label: "桥本有菜",
     });
-    assert.match(expr, /rgb\(250 251 251 \/ 0\.46\)/);
-    assert.match(expr, /group\/sidebar/);
+    assert.match(expr, /rgb\(250 251 251 \/ 0\.82\)/);
+    assert.match(expr, /data-dream-shell=\\"light\\"/);
     assert.match(expr, /100% 45%/);
   });
 });

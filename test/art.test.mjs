@@ -70,7 +70,7 @@ describe("layoutFromArt", () => {
     });
     assert.equal(layout.backgroundPosition, "100% 45%");
     assert.equal(layout.tone, "light");
-    assert.equal(layout.overlay, 0.04);
+    assert.equal(layout.overlay, 0);
   });
 
   it("keeps an explicit safeArea over the inferred one", () => {

@@ -13,6 +13,7 @@
     "backgroundOverlay": 0.04,
     "tone": "light"
   },
+  "appearance": "light",
   "tagline": "把柔光与玫瑰带进今天的工作台。",
   "credit": "Codex-Dream-Skin macos/presets/preset-arina-hashimoto"
 }

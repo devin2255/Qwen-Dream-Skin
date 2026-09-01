@@ -16,6 +16,7 @@ function parseArgs(argv) {
     else if (arg === "--from-image") options.action = "from-image", options.file = argv[++i];
     else if (arg === "--save-current") options.action = "save-current";
     else if (arg === "--apply-link") options.action = "apply-link", options.link = argv[++i];
+    else if (arg === "--appearance") options.action = "appearance", options.appearance = argv[++i];
     else if (arg === "--pause") options.action = "pause";
     else if (arg === "--open-themes") options.action = "open-themes";
     else if (arg === "--name") options.name = argv[++i];
@@ -63,6 +64,14 @@ if (options.action === "import-zip") {
   } finally {
     fs.rmSync(tmp, { force: true });
   }
+} else if (options.action === "appearance") {
+  if (!["auto", "light", "dark"].includes(options.appearance)) {
+    throw new Error(`Invalid appearance: ${options.appearance}`);
+  }
+  const state = readStateFile();
+  if (!state) throw new Error("皮肤未启用");
+  writeStateFile({ ...state, appearance: options.appearance });
+  result = { ok: true, appearance: options.appearance };
 } else if (options.action === "pause") {
   result = await pauseSkin();
 } else if (options.action === "open-themes") {

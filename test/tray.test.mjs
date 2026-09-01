@@ -156,9 +156,57 @@ describe("tray menu contract", () => {
       "themes",
       "openThemes",
       "gallery",
+      "appearance",
       "pause",
       "restore",
       "exit",
     ]);
+  });
+});
+
+describe("trayLaunchSpec", () => {
+  it("breaks the tray away with Start-Process so a closing node.exe cannot kill it", async () => {
+    const { trayLaunchSpec } = await import("../lib/tray-launch.mjs");
+    const spec = trayLaunchSpec({
+      root: "D:\\skin",
+      nodeExe: "D:\\skin\\runtime\\node\\node.exe",
+    });
+    assert.equal(spec.file, "powershell.exe");
+    assert.equal(spec.wait, true);
+    assert.equal(spec.env.QWENWORK_NODE, "D:\\skin\\runtime\\node\\node.exe");
+    assert.equal(spec.args[0], "-NoProfile");
+    assert.equal(spec.args[1], "-Command");
+    assert.match(spec.args[2], /Start-Process/);
+    assert.match(spec.args[2], /-File/);
+    assert.match(spec.args[2], /tray\.ps1/);
+    assert.match(spec.args[2], /WindowStyle Hidden/);
+  });
+});
+
+describe("tray.ps1 visibility", () => {
+  it("handles an abandoned mutex and shows the change-background menu without hunting the overflow", async () => {
+    const src = await fs.readFile(
+      path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/tray.ps1"),
+      "utf8",
+    );
+    assert.match(src, /AbandonedMutexException/);
+    assert.match(src, /WaitOne\(/);
+    assert.match(src, /ShowBalloonTip/);
+    assert.match(src, /MouseClick|MouseUp/);
+    assert.match(src, /menu\.Show\(/);
+    assert.match(src, /更换背景图/);
+  });
+});
+
+describe("start.mjs tray spawn", () => {
+  it("waits for Start-Process instead of unref-and-exit", async () => {
+    const src = await fs.readFile(
+      path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../scripts/start.mjs"),
+      "utf8",
+    );
+    const block = src.match(/function startTray\(\) \{[\s\S]*?\n\}/);
+    assert.ok(block, "startTray() is missing");
+    assert.match(block[0], /spawnSync/);
+    assert.doesNotMatch(block[0], /unref/);
   });
 });
